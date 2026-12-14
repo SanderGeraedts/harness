@@ -82,7 +82,9 @@ try {
   for (const line of [/✓ tasks: 0 tasks in dex, all valid/, /✓ decisions: 0 records/, /✓ engineers: 1 listed/, /✓ generated files: current/]) assert.match(check, line);
 
   step('the install scripts init added still let pnpm install');
-  ok('pnpm install');
+  // init added @zeeg/dex to package.json (G-0034), so the lockfile changes: on CI pnpm would
+  // refuse that by default, where a person after init simply installs.
+  ok('pnpm install --no-frozen-lockfile');
 
   step('a task in dex (G-0034): harness task writes it with lines dex can not take, dex reads, starts and completes it');
   const dex = 'pnpm exec dex';
