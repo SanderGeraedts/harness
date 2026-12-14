@@ -29,14 +29,14 @@
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
     "self-test": "node scripts/self-test.mjs",
-    "check": "node bin/harness.mjs check",
-    "tasks:index": "node bin/harness.mjs tasks-index"
+    "check": "node bin/harness.mjs check"
   },
   "dependencies": {
     "ws": "^8.23.0"
   },
   "packageManager": "pnpm@12.18.0",
   "devDependencies": {
+    "@zeeg/dex": "^0.16.0",
     "yaml": "^2.9.1"
   }
 }

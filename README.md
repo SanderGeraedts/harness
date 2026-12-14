@@ -31,8 +31,8 @@ itself. Humans decide what can't be undone or costs money.
 
 ## The team
 
-Every task goes through a pipeline, and each role writes its result in the task file
-(G-0031):
+Every task goes through a pipeline, and each role writes its result in the task, a dex task
+in the repository (G-0031, G-0034):
 
 1. **Architect:** turns the request into a task with a check, sizes it `small` or `full`,
    names the decisions it follows, records new decisions, raises questions for the Engineer.
@@ -58,7 +58,8 @@ pnpm exec harness check
 In a repository that already has decisions, tasks, a hook or agent files of its own, run
 `pnpm exec harness adopt` instead of `init`: see [Adopt](#adopt-in-a-repository-that-already-has-registries).
 
-`init` creates the registries (`docs/decisions/`, `docs/tasks/`), `.harness/engineers`,
+`init` creates the decision registry (`docs/decisions/`), the task list (`.dex/tasks.jsonl`,
+with `@zeeg/dex` added to the devDependencies: run `pnpm install` after it), `.harness/engineers`,
 `docs/lessons.md`, a thin `AGENTS.md` and `CLAUDE.md` that point into
 `node_modules/@sandergeraedts/harness/`, an `.nvmrc`, and the `preinstall` (pnpm only) and
 `prepare` (git hooks) scripts. It never overwrites a file the project already has: in a
@@ -423,6 +424,19 @@ Bump the tag in both workflows in the same pull request, and put the output of `
 its description: the global decisions that were added, changed or replaced. Per decision the
 project's architect opens a task to conform or records an overruling decision.
 
+From 0.9.0 to 0.10.0, also in that pull request:
+
+- G-0034 replaces G-0012: tasks live in dex. Run `pnpm add -D @zeeg/dex` and
+  `pnpm exec harness tasks-to-dex`: it moves every task file in `docs/tasks/` into
+  `.dex/tasks.jsonl` with its id, status, Log, result and `depends_on`, writes a section too
+  long for dex to `docs/task-notes/<id>.md`, and removes the files, the generated index and
+  `docs/tasks/_template.md`. `sync` writes the task template to `.harness/task-template.md`
+  and rewrites the rules' task section and all four agents. Remove a `tasks:index` script
+  from `package.json`; `harness tasks-index` is gone. In `AGENTS.md` and `CLAUDE.md`, point
+  at `pnpm exec dex list` and `.dex/tasks.jsonl` instead of `docs/tasks/`
+  ([templates/AGENTS.md](templates/AGENTS.md), [templates/CLAUDE.md](templates/CLAUDE.md)).
+  `check` fails until this is done.
+
 From 0.8.0 to 0.9.0, also in that pull request:
 
 - G-0031 replaces G-0008: the architect sizes each task. `sync` rewrites the task template
@@ -511,8 +525,11 @@ Run from the project root with `pnpm exec harness <command>`.
 | Command | What it does |
 | --- | --- |
 | `role` | prints `engineer` or `requester`: is the signed-in GitHub account (`gh api user`) in `.harness/engineers`? `requester` when the file or `gh` is missing |
-| `check` | what CI checks: the task index is in step, the decision index lists every record and nothing else, front matter is valid, every `overrules` and every `replaced_by` with a `G-NNNN` id names a global decision of the installed harness, the Engineers are listed, and the generated files are current (the registry README's project section aside) |
-| `tasks-index [--check] [dir]` | writes `docs/tasks/index.md` from the task files, or checks it; refuses a `size` other than `small` or `full` (none counts as full) |
+| `check` | what CI checks: the tasks in `.dex/tasks.jsonl` are valid (G-0034: each has a name, a *Done when*, a known size, a Log once Doing or Done, blockers that exist, and a description dex can read), `@zeeg/dex` is a devDependency, the decision index lists every record and nothing else, front matter is valid, every `overrules` and every `replaced_by` with a `G-NNNN` id names a global decision of the installed harness, the Engineers are listed, and the generated files are current (the registry README's project section aside) |
+| `task new <title> [--from <file>] [--blocked-by <ids>] [--parent <id>] [--id <id>]` | writes a dex task with the next `T-NNNN`, its description from the file or the task template (G-0034) |
+| `task text <id>` / `task describe <id> --from <file>` | prints a task's description, or replaces it with the file |
+| `task log <id> <role> <text...>` | adds `- YYYY-MM-DD <role>: <text>` to the task's Log |
+| `tasks-to-dex [--dry-run]` | moves the task files of `docs/tasks/` into `.dex/tasks.jsonl`, keeping ids, status, Log, result and `depends_on` (as blockers); a section too long for dex goes to `docs/task-notes/<id>.md`; removes the files, the generated index and the old template |
 | `overrules` | lists the project decisions that overrule global ones |
 | `changes <fromTag> [toTag]` | lists the global decisions added, changed or replaced after `fromTag`, up to `toTag` (default: the installed version) |
 | `waiting [dir...]` | lists what waits on a human, for one or several project folders: open questions, tasks' `Remaining:` lines, and open GitHub issues that are assigned. Skips issues when `gh` is missing |

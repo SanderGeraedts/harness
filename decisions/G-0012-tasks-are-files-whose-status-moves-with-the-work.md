@@ -2,13 +2,13 @@
 id: G-0012
 title: "Tasks are files with a check; their status moves in the same pull request as the work, and the index is generated"
 description: "One T-NNNN file per task with a Done-when check; status, Log and result change in the pull request that does the work, checks a human does afterwards go on a Remaining: line, a confirmation is recorded right away, and harness tasks-index generates the index that CI checks."
-status: Accepted            # Accepted | Replaced
+status: Replaced            # Accepted | Replaced
 date: 2026-11-20
 decided_by: engineer
 since: 0.1.0                # the harness version that added this record
-changed: ""                 # the version in which it was replaced or redacted
+changed: 0.10.0             # the version in which it was replaced or redacted
 replaces: []
-replaced_by: []
+replaced_by: [G-0034]
 tags: [process]
 ---
 

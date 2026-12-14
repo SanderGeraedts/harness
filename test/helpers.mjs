@@ -99,3 +99,28 @@ replaced_by: [${replacedBy.join(', ')}]
 `;
 
 export const indexOf = (files) => `# Decisions\n\n${files.map((f) => `- [${f}](${f}): a record`).join('\n')}\n`;
+
+// A task in dex's store (G-0034), as harness task new writes it; status Open, Doing, Done or Dropped.
+export function dexTask({ id = 'T-0001', title = 'Do the thing', status = 'Open', size, log = '', check = true, parent = null, blockedBy = [], result } = {}) {
+  const description = `---\nsummary: "One sentence about ${title.toLowerCase()}."\n${size === undefined ? '' : `size: ${size}\n`}decisions: []\n---\n\n# Goal\n\nSomething.\n${check ? '\n# Done when\n\nA check passes.\n' : ''}\n# Log\n\nOne line each, newest last.\n${log}`;
+  const done = status === 'Done' || status === 'Dropped';
+  return {
+    id,
+    parent_id: parent,
+    name: title,
+    description,
+    priority: 1,
+    completed: done,
+    result: done ? (result ?? (status === 'Dropped' ? 'Dropped: not needed' : 'https://github.com/o/r/pull/1')) : null,
+    metadata: null,
+    created_at: '2026-01-02T00:00:00.000Z',
+    updated_at: '2026-01-02T00:00:00.000Z',
+    started_at: status === 'Open' ? null : '2026-01-03T00:00:00.000Z',
+    completed_at: done ? '2026-01-04T00:00:00.000Z' : null,
+    blockedBy,
+    blocks: [],
+    children: [],
+  };
+}
+
+export const writeDex = (dir, tasks) => write(dir, '.dex/tasks.jsonl', tasks.map((t) => `${JSON.stringify(t)}\n`).join(''));

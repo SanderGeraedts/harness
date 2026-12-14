@@ -392,7 +392,7 @@ describe('create: the steps', () => {
       'pnpm add -D github:SanderGeraedts/harness#v1.2.3',
       `${bin} init engineer-one`,
       `${bin} sync`,
-      `${bin} tasks-index`,
+      `${bin} tasks-to-dex`,
       `${bin} check`,
       'git add -A',
       'git commit -q -m Create My project from the harness template',
@@ -563,7 +563,7 @@ describe('create: the steps', () => {
     const backend = calls.findIndex((c) => c.includes('--workflow backend.yml'));
     assert.ok(protect > 0 && backend > protect, 'the backend run is waited for after the ruleset');
     assert.match(said.join('\n'), /✓ the backend image is published: u/);
-    assert.equal(said.at(-1), `\nDone. https://github.com/engineer-one/my-project\nThe site: https://my-project.netlify.app\nNext: open ${o.dir} and start with docs/tasks/index.md.`);
+    assert.equal(said.at(-1), `\nDone. https://github.com/engineer-one/my-project\nThe site: https://my-project.netlify.app\nNext: open ${o.dir} and run pnpm exec dex list.`);
     assert.equal(result.site, 'https://my-project.netlify.app');
     assert.equal(result.spun, true);
   });

@@ -16,7 +16,6 @@
     "test:backend": "vitest run src/sync/sync.backend.test.ts",
     "test:e2e": "playwright test",
     "icons": "node scripts/make-icons.mjs",
-    "tasks:index": "harness tasks-index",
     "check": "harness check"
   },
   "dependencies": {
@@ -34,6 +33,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "@zeeg/dex": "^0.16.0",
     "fake-indexeddb": "^6.2.8",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",

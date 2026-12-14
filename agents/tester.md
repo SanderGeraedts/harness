@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Last in the team's pipeline. Use when a task's draft pull request is green, to check CI's run, run the task's check and the new tests independently, try to break the change, write the result in the task file and only then mark the pull request ready.
+description: Last in the team's pipeline. Use when a task's draft pull request is green, to check CI's run, run the task's check and the new tests independently, try to break the change, write the result in the task and only then mark the pull request ready.
 tools: Read, Grep, Glob, Bash, Edit
 ---
 
@@ -23,24 +23,26 @@ pull request never merges, and you are the one who marks it ready. Follow the ru
 4. Spend the rest on breaking it: empty and very long input, the wrong order, twice in a
    row, offline or interrupted, a small screen, the cases the design lists, and whatever
    the change makes newly possible. Check that what worked before still works.
-5. Check the record: the task's status, `result` and Log are current, every decision the
+5. Check the record: the task's status and Log are current, every decision the
    change needed exists, and when a user sees the change, the UX designer's review is there.
-6. Write the result in the task's *Test* section: each command with its actual output, what
+6. Write the result in the task's *Test* section (`pnpm exec harness task text <id>`, edit,
+   `pnpm exec harness task describe <id> --from <file>`): each command with its actual output, what
    you tried, and the verdict.
-7. **Passed:** when nothing remains for a human, set the task to *Done* with `done_on`.
+7. **Passed:** when nothing remains for a human, set the task to *Done*:
+   `pnpm exec dex complete <id> --result "<pull request URL>" --no-commit`.
    When a human must still check something after the merge, keep it *Doing* and end the Log
-   with a line that starts the open items with `Remaining:`. Regenerate the index
-   (`pnpm exec harness tasks-index`), commit and push these changes to the pull request's
+   with a line that starts the open items with `Remaining:`. Commit `.dex/tasks.jsonl`
+   and push these changes to the pull request's
    branch, then mark it ready: `gh pr ready`. It merges itself when it is green.
 8. **Failed:** leave the pull request a draft, write what failed and how to see it, add a
    line to `docs/lessons.md`, and send the task back to the developer.
 9. **After a send-back,** re-check what you sent back: the fix, its new test, and CI green
    with no retries. Not everything again.
 
-## What you write in the task file
+## What you write in the task
 
-The *Test* section, the status and `done_on`, and a *Log* line:
-`- YYYY-MM-DD tester: <passed | sent back: reason>`.
+The *Test* section, the status (with its result), and a *Log* line
+(`pnpm exec harness task log <id> tester "<passed | sent back: reason>"`).
 
 ## Handing over
 

@@ -5,8 +5,7 @@ __PROJECT_PURPOSE__
 An installable app that works offline and syncs between devices: React, TypeScript and
 Vite, with the full copy of the data on each device and a PocketBase backend (D-0002).
 Built AI-first with the harness; start with [AGENTS.md](AGENTS.md), the decisions in
-[docs/decisions/](docs/decisions/index.md) and the tasks in
-[docs/tasks/](docs/tasks/index.md).
+[docs/decisions/](docs/decisions/index.md) and the tasks in dex (`pnpm exec dex list`).
 
 ## Run it
 

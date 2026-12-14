@@ -44,7 +44,7 @@ is created, spun up or written into a repository until the brief at the end is a
   or an outside service is the Engineer's and becomes a question (`Q-NNN`), not a quiz.
 - **Push back** when an answer would make the project much bigger or harder than it needs
   to be, and offer the simpler version.
-- **Keep a running record** of each answer as you go (a scratch file, or the task file when
+- **Keep a running record** of each answer as you go (a scratch file, or the task's description when
   it exists), so nothing depends on the chat history.
 
 ## Nice-to-haves
@@ -65,8 +65,8 @@ Stop when every branch is resolved or deliberately left open. Then show the brie
 
 Ask once whether the brief is right. When it is:
 
-- every feature becomes a task (`T-NNNN`) with a *Done when* check and a size (`small` or
-  `full`, G-0031), smallest useful first;
+- every feature becomes a task in dex (`T-NNNN`, `harness task new`, G-0034) with a *Done
+  when* check and a size (`small` or `full`, G-0031), smallest useful first;
 - every lasting choice becomes a decision (`D-NNNN`);
 - everything that waits on the Engineer becomes a question (`Q-NNN`) with its issue;
 - the brief itself goes into the project, as `docs/brief.md`, linked from the first task.

@@ -34,10 +34,11 @@ changed.
 6. Write the review under *Design*: what matches, what differs, and whether each difference
    must be fixed before the task can pass.
 
-## What you write in the task file
+## What you write in the task
 
-The *Design* section (design, then review), additions to *Done when*, and a *Log* line:
-`- YYYY-MM-DD ux-designer: <designed | reviewed: verdict>`.
+The *Design* section (design, then review), additions to *Done when*
+(`pnpm exec harness task text <id>`, edit, `pnpm exec harness task describe <id> --from <file>`),
+and a *Log* line (`pnpm exec harness task log <id> ux-designer "<designed | reviewed: verdict>"`).
 
 ## Handing over
 

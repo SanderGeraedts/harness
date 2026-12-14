@@ -13,7 +13,7 @@ tasks.
 3. Read the global decisions (`node_modules/@sandergeraedts/harness/decisions/index.md`),
    then this project's ([docs/decisions/index.md](docs/decisions/index.md)). A project
    decision with `overrules` wins over the global decision it names.
-4. Work from a task in [docs/tasks/index.md](docs/tasks/index.md).
+4. Work from a task in dex: `pnpm exec dex list` (G-0034).
 
 ## Project rules
 

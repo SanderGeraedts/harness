@@ -7,7 +7,7 @@ is for working on the harness itself; what projects read is [rules/AGENTS.md](ru
 ## Before you change anything
 
 1. Read [decisions/index.md](decisions/index.md), then the records your change touches.
-2. Work from a task in [docs/tasks/index.md](docs/tasks/index.md), one task per session.
+2. Work from a task in dex (`pnpm exec dex list`, G-0034), one task per session.
 3. Read [rules/AGENTS.md](rules/AGENTS.md): the harness works by its own rules.
 
 ## Rules
@@ -32,8 +32,9 @@ is for working on the harness itself; what projects read is [rules/AGENTS.md](ru
 - **Changing what `harness sync` writes changes every project** on its next update. Say so
   in the pull request.
 - **Use pnpm:** `pnpm install`, `pnpm test`, `pnpm run self-test`, `pnpm run check`.
-- **Keep task status current:** status, Log and `result` move in the same pull request as
-  the work; regenerate the index with `pnpm run tasks:index`.
+- **Keep task status current:** status, Log and result move in the same pull request as
+  the work, through `pnpm exec dex` and `node bin/harness.mjs task` (rules/AGENTS.md lists
+  the commands); commit `.dex/tasks.jsonl`.
 - **Prove your work.** Run the task's check and report its actual output.
 
 ## Releasing
