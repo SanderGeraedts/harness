@@ -89,6 +89,7 @@ if (process.env.FAKE_EXIT) { console.error('a migration failed'); process.exit(1
 const dir = flag('dir');
 if (args[0] === 'superuser') { fs.writeFileSync(path.join(dir, 'superuser.json'), JSON.stringify(args)); process.exit(0); }
 fs.writeFileSync(path.join(dir, 'serve.json'), JSON.stringify(args));
+fs.writeFileSync(path.join(dir, 'superuser-before-serve.json'), JSON.stringify(fs.existsSync(path.join(dir, 'superuser.json'))));
 fs.writeFileSync(path.join(dir, 'env.json'), JSON.stringify({ OUTSIDE_URL: process.env.OUTSIDE_URL ?? null }));
 const [host, port] = flag('http').split(':');
 http.createServer((q, s) => { s.statusCode = q.url === '/api/health' ? 200 : 404; s.end('{}'); }).listen(Number(port), host);
@@ -255,6 +256,8 @@ describe('harness backend: start, status, stop', () => {
     ]);
     const superuser = JSON.parse(readFileSync(join(state.dataDir, 'superuser.json'), 'utf8'));
     assert.deepEqual(superuser.slice(0, 4), ['superuser', 'upsert', 'admin@throwaway.invalid', 'throwaway-only-password']);
+    // Made before serve, so PocketBase never opens its installer in the browser.
+    assert.equal(JSON.parse(readFileSync(join(state.dataDir, 'superuser-before-serve.json'), 'utf8')), true);
     assert.equal((await fetch(`${state.url}/api/health`)).status, 200);
 
     lines.length = 0;
