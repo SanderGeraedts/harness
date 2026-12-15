@@ -50,7 +50,7 @@ in the repository (G-0031, G-0034):
 The project is an existing git repository with a `package.json`, using pnpm.
 
 ```sh
-pnpm add -D github:SanderGeraedts/harness#v0.10.0
+pnpm add -D github:SanderGeraedts/harness#v0.10.1
 pnpm exec harness init <engineer-github-login>...
 pnpm exec harness check
 ```
@@ -91,7 +91,7 @@ concurrency:
 
 jobs:
   checks:
-    uses: SanderGeraedts/harness/.github/workflows/ci.yml@v0.10.0
+    uses: SanderGeraedts/harness/.github/workflows/ci.yml@v0.10.1
     # with:
     #   checks: |
     #     pnpm run typecheck
@@ -127,7 +127,7 @@ permissions:
 
 jobs:
   merge:
-    uses: SanderGeraedts/harness/.github/workflows/auto-merge.yml@v0.10.0
+    uses: SanderGeraedts/harness/.github/workflows/auto-merge.yml@v0.10.1
     # with:
     #   ci-workflow: ci.yml
     #   backend-workflow: backend.yml
@@ -195,7 +195,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: SanderGeraedts/harness/.github/workflows/backend.yml@v0.10.0
+    uses: SanderGeraedts/harness/.github/workflows/backend.yml@v0.10.1
 ```
 
 Publishing is a job of its own: the only one that takes `packages: write`, and it runs on
@@ -230,7 +230,7 @@ when the checks passed.
 ## Adopt, in a repository that already has registries
 
 ```sh
-pnpm add -D github:SanderGeraedts/harness#v0.10.0
+pnpm add -D github:SanderGeraedts/harness#v0.10.1
 pnpm exec harness adopt
 pnpm exec harness adopt --write <engineer-github-login>...
 pnpm exec harness sync
@@ -415,7 +415,7 @@ to refresh the lockfiles new projects start from. `node scripts/make-project.mjs
 ## Update
 
 ```sh
-pnpm add -D github:SanderGeraedts/harness#v0.10.0
+pnpm add -D github:SanderGeraedts/harness#v0.10.1
 pnpm exec harness sync
 pnpm exec harness changes v0.9.0 v0.10.0
 ```
