@@ -1,19 +1,12 @@
 ---
-id: T-NNNN
-title: "What the task delivers, as an imperative"
-description: "One sentence, for the index."
-status: Open                # Open | Doing | Done | Dropped
+summary: "One sentence: what the task delivers."
 size: full                  # small | full: the architect sizes it (G-0031)
-depends_on: []              # tasks that must be Done first
 decisions: []               # decisions this task must follow, global (G-) and project (D-)
-raised_on: YYYY-MM-DD
-done_on: ""
-result: []                  # PR URLs
 ---
 
 # Goal
 
-What this task delivers and why. Enough for a fresh session to start from this file alone.
+What this task delivers and why. Enough for a fresh session to start from this task alone.
 Written by the architect.
 
 # Done when
@@ -23,7 +16,7 @@ The check that proves it: a command and its expected output, a test, or what a n
 
 # Notes
 
-Files, documents, constraints.
+Files, documents, constraints, and the earlier tasks and designs the work needs.
 
 # Design
 
@@ -37,5 +30,6 @@ the verdict (passed, or sent back with the reason).
 
 # Log
 
-One line each, newest last: `- YYYY-MM-DD <role>: <what happened>`. A last line that starts
-its open items with `Remaining:` means a human still has to check something.
+One line each, newest last, added with pnpm exec harness task log <id> <role> "<text>":
+`- YYYY-MM-DD <role>: <what happened>`. A last line that starts its open items with
+`Remaining:` means a human still has to check something.

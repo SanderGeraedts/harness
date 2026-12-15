@@ -65,7 +65,7 @@ try {
   ok(`${harness} init engineer-one`);
   for (const f of [
     'AGENTS.md', 'CLAUDE.md', '.harness/engineers', 'docs/lessons.md', 'docs/decisions/index.md', 'docs/decisions/README.md',
-    'docs/decisions/_template-decision.md', 'docs/decisions/_template-question.md', 'docs/tasks/_template.md', 'docs/tasks/index.md',
+    'docs/decisions/_template-decision.md', 'docs/decisions/_template-question.md', '.harness/task-template.md', '.dex/tasks.jsonl',
     '.claude/agents/architect.md', '.claude/agents/ux-designer.md', '.claude/agents/developer.md', '.claude/agents/tester.md',
     '.claude/skills/grill/SKILL.md', '.claude/settings.json', '.githooks/pre-push',
   ])
@@ -74,29 +74,36 @@ try {
   assert.equal(ok('git config core.hooksPath').trim(), '.githooks');
   assert.ok(JSON.parse(get('.claude/settings.json')).permissions.deny.includes('Bash(git push origin main)'));
   assert.equal(JSON.parse(get('package.json')).scripts.prepare, 'harness hooks');
+  assert.ok(JSON.parse(get('package.json')).devDependencies['@zeeg/dex'], 'init adds dex (G-0034)');
 
   step('harness sync is idempotent, and harness check passes');
   assert.match(ok(`${harness} sync`), /generated files are current/);
   const check = ok(`${harness} check`);
-  for (const line of [/✓ tasks: 0 tasks, index in step/, /✓ decisions: 0 records/, /✓ engineers: 1 listed/, /✓ generated files: current/]) assert.match(check, line);
+  for (const line of [/✓ tasks: 0 tasks in dex, all valid/, /✓ decisions: 0 records/, /✓ engineers: 1 listed/, /✓ generated files: current/]) assert.match(check, line);
 
   step('the install scripts init added still let pnpm install');
-  ok('pnpm install');
+  // init added @zeeg/dex to package.json (G-0034), so the lockfile changes: on CI pnpm would
+  // refuse that by default, where a person after init simply installs.
+  ok('pnpm install --no-frozen-lockfile');
 
-  step('a task, a decision that overrules a global one, and an open question');
-  put(
-    'docs/tasks/T-0001-show-a-greeting.md',
-    get('docs/tasks/_template.md')
-      .replace('id: T-NNNN', 'id: T-0001')
-      .replace('"What the task delivers, as an imperative"', '"Show a greeting"')
-      .replace('raised_on: YYYY-MM-DD', 'raised_on: 2026-01-02'),
-  );
-  fails(`${harness} tasks-index --check`, /index\.md is out of step/);
-  fails(`${harness} check`, /✗ tasks: docs\/tasks\/index\.md is out of step/);
-  ok(`${harness} tasks-index`);
-  assert.match(ok(`${harness} tasks-index --check`), /✓ 1 tasks, index in step/);
-  assert.match(get('docs/tasks/index.md'), /## Open\n\n- \[T-0001 Show a greeting\]\(T-0001-show-a-greeting\.md\)/);
+  step('a task in dex (G-0034): harness task writes it with lines dex can not take, dex reads, starts and completes it');
+  const dex = 'pnpm exec dex';
+  put('../task.md', get('.harness/task-template.md').replace('"One sentence: what the task delivers."', '"Greets the visitor, with \\"quotes\\"."'));
+  assert.equal(ok(`${harness} task new Show a greeting --from ../task.md`).trim(), 'T-0001');
+  assert.match(ok(`${harness} check`), /✓ tasks: 1 tasks in dex, all valid/);
+  assert.match(ok(`${dex} show T-0001 --full`), /Show a greeting[\s\S]*# Done when/);
+  assert.match(ok(`${dex} list --ready`), /T-0001/);
+  ok(`${dex} start T-0001`);
+  fails(`${harness} check`, /✗ tasks: \.dex\/tasks\.jsonl T-0001: Doing but the Log is empty/);
+  assert.match(ok(`${harness} task log T-0001 developer "built it; the check passes"`), /T-0001: - \d{4}-\d{2}-\d{2} developer: built it; the check passes/);
+  ok(`${harness} check`);
+  assert.match(ok(`${dex} show T-0001 --full`), /developer: built it; the check passes/);
+  ok(`${dex} complete T-0001 --result "https://example.test/pull/1" --no-commit`);
+  assert.match(ok(`${dex} list --all`), /\[x\] T-0001/);
+  ok(`${harness} check`);
+  fails(`${harness} tasks-index`, /harness tasks-index is gone/);
 
+  step('a decision that overrules a global one, and an open question');
   put(
     'docs/decisions/D-0001-plain-css-instead-of-a-framework.md',
     get('docs/decisions/_template-decision.md')
@@ -119,23 +126,16 @@ try {
   );
   assert.match(ok(`${harness} check`), /✓ decisions: 2 records, index complete, 1 overrule valid/);
 
-  step('harness check and tasks-index refuse a task size they do not know, and the index marks a small task');
-  const taskFile = 'docs/tasks/T-0001-show-a-greeting.md';
-  const sized = get(taskFile);
-  assert.match(sized, /^size: full /m, 'the template gives a task a size');
-  put(taskFile, sized.replace(/^size: full/m, 'size: medium'));
-  fails(`${harness} tasks-index`, /✗ T-0001-show-a-greeting\.md: size "medium" isn't small\/full/);
-  fails(`${harness} check`, /✗ tasks: T-0001-show-a-greeting\.md: size "medium" isn't small\/full/);
-  put(taskFile, sized.replace(/^size: full/m, 'size: small'));
-  ok(`${harness} tasks-index`);
-  assert.match(get('docs/tasks/index.md'), /- \[T-0001 Show a greeting\]\(T-0001-show-a-greeting\.md\) \(small\): /);
-  // A task written before sizes existed counts as full.
-  put(taskFile, sized.replace(/^size: full.*\n/m, ''));
-  ok(`${harness} tasks-index`);
-  assert.match(get('docs/tasks/index.md'), /- \[T-0001 Show a greeting\]\(T-0001-show-a-greeting\.md\): /);
-  put(taskFile, sized);
-  ok(`${harness} tasks-index`);
+  step('harness check refuses a task size it does not know');
+  const text = ok(`${harness} task text T-0001`);
+  assert.match(text, /^size: full /m, 'the template gives a task a size');
+  put('../sized.md', text.replace(/^size: full/m, 'size: medium'));
+  ok(`${harness} task describe T-0001 --from ../sized.md`);
+  fails(`${harness} check`, /✗ tasks: \.dex\/tasks\.jsonl T-0001: size "medium" isn't small\/full/);
+  put('../sized.md', text.replace(/^size: full/m, 'size: small'));
+  ok(`${harness} task describe T-0001 --from ../sized.md`);
   ok(`${harness} check`);
+  assert.match(ok(`${dex} show T-0001 --full`), /size: small/);
 
   step('harness overrules');
   const overrules = ok(`${harness} overrules`);
@@ -397,7 +397,7 @@ console.log('code', await main(['down', 'spun-up'], process.cwd(), { getLogin: (
 
   const report = ok(`${harness} adopt`, inAdopted);
   assert.match(report, /^harness adopt: what adopting harness \S+ means here\. Nothing was changed\./);
-  assert.match(report, /Found\n {2}docs\/decisions: 2 decisions, 0 questions\n {2}docs\/tasks: not there yet/);
+  assert.match(report, /Found\n {2}docs\/decisions: 2 decisions, 0 questions\n {2}tasks: not there yet/);
   assert.match(report, /Kept as they are \(nothing overwrites these\)\n {2}docs\/decisions\/index\.md: .*\n {2}AGENTS\.md: /);
   assert.match(report, /Would add \(harness adopt --write\)\n {2}\.harness\/engineers\n/);
   assert.match(report, /Differs from what the harness generates [^\n]*\n {2}\.githooks\/pre-push: sync replaces it\n {2}docs\/decisions\/README\.md: /);
@@ -405,13 +405,13 @@ console.log('code', await main(['down', 'spun-up'], process.cwd(), { getLogin: (
   assert.doesNotMatch(report, /D-0002/, 'a decision that matches no global one is not a candidate');
   for (const [rel, content] of Object.entries(ownFiles)) assert.equal(getAdopted(rel), content, `adopt changed ${rel}`);
   assert.equal(getAdopted('package.json'), packageBefore, 'adopt changed package.json');
-  for (const f of ['.harness/engineers', 'CLAUDE.md', '.claude/agents/tester.md', 'docs/tasks/index.md'])
+  for (const f of ['.harness/engineers', 'CLAUDE.md', '.claude/agents/tester.md', '.dex/tasks.jsonl'])
     assert.ok(!existsSync(join(adopted, f)), `adopt without --write created ${f}`);
 
   const wrote = ok(`${harness} adopt --write engineer-one`, inAdopted);
   assert.match(wrote, /^harness adopt --write added what was missing and overwrote nothing:\n {2}created \.harness\/engineers\n/);
   for (const [rel, content] of Object.entries(ownFiles)) assert.equal(getAdopted(rel), content, `adopt --write overwrote ${rel}`);
-  for (const f of ['.harness/engineers', 'CLAUDE.md', 'docs/lessons.md', '.claude/agents/tester.md', '.claude/settings.json', 'docs/decisions/_template-decision.md', 'docs/tasks/_template.md', 'docs/tasks/index.md'])
+  for (const f of ['.harness/engineers', 'CLAUDE.md', 'docs/lessons.md', '.claude/agents/tester.md', '.claude/settings.json', 'docs/decisions/_template-decision.md', '.harness/task-template.md', '.dex/tasks.jsonl'])
     assert.ok(existsSync(join(adopted, f)), `adopt --write did not create ${f}`);
   fails(`${harness} check`, /\.githooks\/pre-push is missing or stale: run harness sync/, inAdopted);
 
@@ -457,7 +457,8 @@ console.log('code', await main(['down', 'spun-up'], process.cwd(), { getLogin: (
     const get = made(dir);
     assert.match(get('.harness/engineers'), /^engineer-one$/m);
     for (const wf of ['ci.yml', 'auto-merge.yml']) assert.ok(get(`.github/workflows/${wf}`).includes(`/.github/workflows/${wf}@v${own.version}\n`), `${wf} is pinned to the tag`);
-    assert.match(get('docs/tasks/index.md'), /T-000\d Translate the interface/);
+    assert.match(get('.dex/tasks.jsonl'), /^\{"id":"T-000\d"[^\n]*"name":"Translate the interface"/m);
+    assert.ok(!existsSync(join(dir, 'docs/tasks')), 'the template tasks moved into dex');
     for (const f of tracked(dir).filter((x) => /\.(ts|tsx|css|json|html|md|yml|sh|js|toml)$/.test(x))) assert.doesNotMatch(get(f), /__(PROJECT|ACCENT|ON_ACCENT|FONT|LANGUAGE|HARNESS_REF|DATE)[A-Z_]*__/, `${f} has a placeholder left`);
     for (const f of ['public/icons/icon-192.png', 'public/icons/icon.svg', 'pnpm-lock.yaml', '.gitignore']) assert.ok(existsSync(join(dir, f)), `create did not make ${f}`);
     return { dir, out, get, in: { cwd: dir } };
@@ -465,7 +466,7 @@ console.log('code', await main(['down', 'spun-up'], process.cwd(), { getLogin: (
 
   step('harness create --no-github makes a project that syncs, the default');
   const syncs = createProject('spun-up', ['--title', longTitle]);
-  for (const line of [/with a backend, sign-in and sync/, /10 decisions and the first tasks recorded/, /✓ tasks: 3 tasks, index in step/, /✓ decisions: 10 records, index complete/]) assert.match(syncs.out, line);
+  for (const line of [/with a backend, sign-in and sync/, /10 decisions and the first tasks recorded/, /✓ tasks: 3 tasks in dex, all valid/, /✓ decisions: 10 records, index complete/]) assert.match(syncs.out, line);
   assert.match(syncs.get('AGENTS.md'), /^\*\*A title as long as a title may be and not a character longer\.\*\* Try the template\.$/m);
   assert.match(syncs.get('AGENTS.md'), /Only the user's own sign-out clears the device/);
   for (const f of ['backend/Dockerfile', 'backend/funnel.json', 'backend/smoke-test.sh', 'backend/throwaway.sh', 'backend/pb_migrations/1700000000_initial.js', 'backend/pb_hooks/newest_wins.pb.js', '.github/workflows/backend.yml', 'src/auth/auth.ts', 'src/sync/engine.ts', 'docs/decisions/D-0009-only-the-users-own-sign-out-clears-the-device.md'])
@@ -474,11 +475,12 @@ console.log('code', await main(['down', 'spun-up'], process.cwd(), { getLogin: (
   assert.match(syncs.get('.github/workflows/auto-merge.yml'), /backend-workflow: backend\.yml/);
   assert.ok(JSON.parse(syncs.get('package.json')).dependencies.pocketbase, 'a project that syncs has the backend client');
   assert.match(syncs.get('docs/decisions/index.md'), /D-0002 The app is local-first and syncs with its backend/);
-  assert.match(syncs.get('docs/tasks/index.md'), /T-0002 Run the backend, give production its address, and make the first account/);
+  assert.match(syncs.get('.dex/tasks.jsonl'), /"id":"T-0002"[^\n]*"name":"Run the backend, give production its address, and make the first account"/);
+  assert.match(ok('pnpm exec dex list', syncs.in), /T-0001/);
 
   step('harness create --no-sync makes a project without a backend, a sign-in or sync');
   const local = createProject('stays-local', ['--no-sync']);
-  for (const line of [/without sync/, /5 decisions and the first tasks recorded/, /✓ tasks: 2 tasks, index in step/, /✓ decisions: 5 records, index complete/]) assert.match(local.out, line);
+  for (const line of [/without sync/, /5 decisions and the first tasks recorded/, /✓ tasks: 2 tasks in dex, all valid/, /✓ decisions: 5 records, index complete/]) assert.match(local.out, line);
   assert.match(local.get('AGENTS.md'), /^\*\*Stays local\.\*\* Try the template\.$/m);
   for (const f of ['backend', 'src/auth', '.github/workflows/backend.yml', 'e2e/production']) assert.ok(!existsSync(join(local.dir, f)), `a project without sync has ${f}`);
   const localPackage = JSON.parse(local.get('package.json'));

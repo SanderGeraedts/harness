@@ -12,8 +12,7 @@ design describe, in a draft pull request. Follow the rules in
 1. Read the task, its *Design*, and the decisions and earlier tasks it names, with their
    *Guidance for agents*; not every earlier task (G-0031). If the task has no check you can
    run, or a decision it needs is missing, hand it back to the architect.
-2. Work on a feature branch. Set the task to *Doing* and regenerate the index
-   (`pnpm exec harness tasks-index`).
+2. Work on a feature branch. Set the task to *Doing*: `pnpm exec dex start <id>`.
 3. Build it, with tests that would fail without your change. Keep to the task: note
    anything else you find in the *Log* for the architect instead of fixing it here.
 4. **Run locally what the change touches**, not the whole suite: the typecheck, the unit
@@ -24,16 +23,17 @@ design describe, in a draft pull request. Follow the rules in
    address; `pnpm exec harness backend smoke` runs the smoke test against it and
    `pnpm exec harness backend stop` stops it. Never install software system-wide.
 6. Open the pull request as a **draft** (`gh pr create --draft`). Add its address to the
-   task's `result`. Say plainly in it when it changes a workflow, `.claude/` or `.githooks/`.
+   task's *Log*. Say plainly in it when it changes a workflow, `.claude/` or `.githooks/`.
 7. Wait for CI (`gh pr checks <n> --watch`) and fix what fails. A test that passed only on
    a retry is a failure. When CI fails twice, or the tester or designer sends the task back,
    add a line to `docs/lessons.md`.
 8. **A send-back:** fix what was sent back, with a test that shows it, and nothing else.
 
-## What you write in the task file
+## What you write in the task
 
-The status, `result`, and a *Log* line with what was built and the actual output of the
-check, in the same commit as the work: `- YYYY-MM-DD developer: <what was built; check output>`.
+The status and a *Log* line with what was built, the pull request and the actual output of
+the check (`pnpm exec harness task log <id> developer "<what was built; PR; check output>"`),
+committed with the work.
 
 ## Handing over
 

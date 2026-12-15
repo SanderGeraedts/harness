@@ -21,7 +21,7 @@ const GENERATED = [
   'docs/decisions/README.md',
   'docs/decisions/_template-decision.md',
   'docs/decisions/_template-question.md',
-  'docs/tasks/_template.md',
+  '.harness/task-template.md',
   '.claude/settings.json',
 ];
 
@@ -177,7 +177,7 @@ describe('init', () => {
   it('creates the registries, the Engineers, the lessons and the thin agent files, then syncs', () => {
     const dir = tempProject();
     init(dir, { logins: ['engineer-one', '@engineer-two'] });
-    for (const f of [...GENERATED, 'AGENTS.md', 'CLAUDE.md', 'docs/lessons.md', 'docs/decisions/index.md', 'docs/tasks/index.md', '.harness/engineers', '.nvmrc', '.gitattributes'])
+    for (const f of [...GENERATED, 'AGENTS.md', 'CLAUDE.md', 'docs/lessons.md', 'docs/decisions/index.md', '.dex/tasks.jsonl', '.harness/engineers', '.nvmrc', '.gitattributes'])
       assert.ok(existsSync(join(dir, f)), f);
     assert.match(readFileSync(join(dir, '.harness/engineers'), 'utf8'), /\nengineer-one\nengineer-two\n$/);
     assert.match(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), /node_modules\/@sandergeraedts\/harness\/rules\/AGENTS\.md/);
@@ -185,6 +185,7 @@ describe('init', () => {
     const pkg = readJson(dir, 'package.json');
     assert.equal(pkg.scripts.prepare, 'harness hooks');
     assert.match(pkg.scripts.preinstall, /pnpm/);
+    assert.equal(pkg.devDependencies['@zeeg/dex'], '^0.16.0');
     assert.deepEqual(staleFiles(dir), []);
   });
 

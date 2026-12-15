@@ -11,7 +11,8 @@ own (G-0002), and then the project's decision wins.
 2. Read the global index (`node_modules/@sandergeraedts/harness/decisions/index.md`), then
    the project's (`docs/decisions/index.md`), then the records your work touches, with their
    *Guidance for agents*. `pnpm exec harness overrules` lists where the project differs.
-3. Read *Doing* in `docs/tasks/index.md`. Finish what is open before starting something new.
+3. Look at the tasks in progress (`pnpm exec dex list`). Finish what is open before starting
+   something new.
 
 ## Roles and authority
 
@@ -64,16 +65,31 @@ developer instead of fixing it.
 
 ## Tasks
 
-- **One file per task** (`docs/tasks/T-NNNN-<slug>.md`, from `_template.md`), with a *Done
-  when* check (G-0012). One task per session.
+- **Tasks live in dex** (G-0034): `.dex/tasks.jsonl`, committed with the work. One dex task
+  per task, its description from `.harness/task-template.md`, with a *Done when* check. One
+  task per session.
 - **Status moves with the work:** the pull request that starts, delivers or finishes a task
-  updates its status, *Log* and `result` in that same pull request, for every task it
+  carries the change to `.dex/tasks.jsonl`: its status, *Log* and result, for every task it
   carries.
-- **Done means the check ran,** with its actual output in the task file.
+- **Done means the check ran,** with its actual output in the task's *Test* or *Log*.
 - **A check a human must do afterwards** keeps the task *Doing*; its last *Log* line starts
   the open items with `Remaining:`. Record a human's confirmation as soon as it is given.
-- **The index is generated:** run `pnpm exec harness tasks-index` and commit the result.
-  Never edit `docs/tasks/index.md` by hand.
+- **Never edit `.dex/tasks.jsonl` by hand.** Use these commands:
+
+  | To | Run |
+  |---|---|
+  | see the list, what can start, one task | `pnpm exec dex list`, `pnpm exec dex list --ready`, `pnpm exec dex show <id> --full` |
+  | write a task | fill in a copy of `.harness/task-template.md`, then `pnpm exec harness task new "<title>" --from <file> [--blocked-by <id,id>]` |
+  | change a section | `pnpm exec harness task text <id> > <file>`, edit it, `pnpm exec harness task describe <id> --from <file>` |
+  | add a Log line | `pnpm exec harness task log <id> <role> "<text>"` |
+  | start it (*Doing*) | `pnpm exec dex start <id>` |
+  | finish it (*Done*) | `pnpm exec dex complete <id> --result "<pull request URLs>" --no-commit` |
+  | drop it | `pnpm exec dex complete <id> --result "Dropped: <why>" --no-commit` |
+
+  The title is the dex name, an imperative; what must be Done first are its blockers.
+  Text that spans lines goes through `harness task`, never through dex's own flags: on
+  Windows a multi-line argument to `pnpm exec dex` fails. Keep the scratch file outside the
+  repository.
 
 ## Decisions
 

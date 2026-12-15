@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { readEngineers, resolveRole } from '../lib/role.mjs';
 import { findWaiting, renderWaiting } from '../lib/waiting.mjs';
-import { cleanUp, decision, question, task, tempDir, write } from './helpers.mjs';
+import { cleanUp, decision, dexTask, question, task, tempDir, write, writeDex } from './helpers.mjs';
 
 after(cleanUp);
 
@@ -44,9 +44,11 @@ describe('waiting', () => {
     write(dir, 'docs/decisions/Q-001-a.md', question({ title: 'Which host?' }));
     write(dir, 'docs/decisions/Q-002-b.md', question({ id: 'Q-002', status: 'Resolved', resolvedBy: ['D-0001'] }));
     write(dir, 'docs/decisions/D-0001-a.md', decision());
-    write(dir, 'docs/tasks/T-0001-a.md', task({ title: 'Ship it', status: 'Doing', log: '- 2026-01-03 developer: built.\n- 2026-01-04 tester: passed. Remaining: the Requester\n  looks at it on a phone.\n' }));
-    write(dir, 'docs/tasks/T-0002-b.md', task({ id: 'T-0002', status: 'Doing', log: '- 2026-01-03 developer: Remaining: a look.\n- 2026-01-05 tester: confirmed.\n' }));
-    write(dir, 'docs/tasks/T-0003-c.md', task({ id: 'T-0003', status: 'Done', doneOn: '2026-01-05', log: '- 2026-01-05 tester: Remaining: nothing really.\n' }));
+    writeDex(dir, [
+      dexTask({ title: 'Ship it', status: 'Doing', log: '- 2026-01-03 developer: built.\n- 2026-01-04 tester: passed. Remaining: the Requester\n  looks at it on a phone.\n' }),
+      dexTask({ id: 'T-0002', status: 'Doing', log: '- 2026-01-03 developer: Remaining: a look.\n- 2026-01-05 tester: confirmed.\n' }),
+      dexTask({ id: 'T-0003', status: 'Done', log: '- 2026-01-05 tester: Remaining: nothing really.\n' }),
+    ]);
     return dir;
   };
   const issues = () => [

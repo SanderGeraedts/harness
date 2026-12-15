@@ -5,7 +5,9 @@ const USAGE = `harness <command>
 
   role                           print engineer or requester for the signed-in GitHub account
   check                          everything CI checks: tasks, decisions, overrules, generated files
-  tasks-index [--check] [dir]    write (or check) the task index; dir defaults to docs/tasks
+  task new|text|describe|log     the task commands whose text spans lines; the rest is
+                                 pnpm exec dex (G-0034); harness task --help lists them
+  tasks-to-dex [--dry-run]       move the task files of docs/tasks into dex's store
   overrules                      list the project decisions that overrule global ones
   changes <fromTag> [toTag]      global decisions added, changed or replaced between two versions
   waiting [dir...]               what waits on a human, for this or several project folders
@@ -34,7 +36,12 @@ const USAGE = `harness <command>
 const COMMANDS = {
   role: () => import('../lib/role.mjs').then((m) => m.main),
   check: () => import('../lib/check.mjs').then((m) => m.main),
-  'tasks-index': () => import('../lib/tasks-index.mjs').then((m) => m.main),
+  task: () => import('../lib/task.mjs').then((m) => m.main),
+  'tasks-to-dex': () => import('../lib/tasks-to-dex.mjs').then((m) => m.main),
+  'tasks-index': async () => () => {
+    console.error('harness tasks-index is gone: the task list is dex\'s store, .dex/tasks.jsonl (G-0034). Run harness tasks-to-dex once, then pnpm exec dex list.');
+    return 1;
+  },
   overrules: () => import('../lib/overrules.mjs').then((m) => m.main),
   changes: () => import('../lib/changes.mjs').then((m) => m.main),
   waiting: () => import('../lib/waiting.mjs').then((m) => m.main),

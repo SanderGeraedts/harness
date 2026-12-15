@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { findCandidates, inspect, main, render, words } from '../lib/adopt.mjs';
@@ -7,7 +7,8 @@ import { runChecks } from '../lib/check.mjs';
 import { GLOBAL_DECISIONS_DIR } from '../lib/paths.mjs';
 import { readRecords } from '../lib/registry.mjs';
 import { sync } from '../lib/sync.mjs';
-import { cleanUp, decision, globalDecision, indexOf, task, tempDir, tempProject, write } from './helpers.mjs';
+import { migrate } from '../lib/tasks-to-dex.mjs';
+import { cleanUp, decision, dexTask, globalDecision, indexOf, task, tempDir, tempProject, write, writeDex } from './helpers.mjs';
 
 after(cleanUp);
 
@@ -118,7 +119,7 @@ describe('adopt', () => {
     const dir = existing();
     const before = snapshot(dir);
     const report = inspect(dir);
-    assert.deepEqual(report.found, { decisions: 2, questions: 0, tasks: 1, hasDecisions: true, hasTasks: true });
+    assert.deepEqual(report.found, { decisions: 2, questions: 0, tasks: 1, hasDecisions: true, hasTasks: true, taskPlace: 'docs/tasks' });
     assert.deepEqual(paths(report.kept), ['docs/decisions/index.md', 'AGENTS.md']);
     assert.deepEqual(paths(report.add), [
       '.harness/engineers',
@@ -132,18 +133,20 @@ describe('adopt', () => {
       '.claude/skills/grill/SKILL.md',
       'docs/decisions/_template-decision.md',
       'docs/decisions/_template-question.md',
-      'docs/tasks/_template.md',
+      '.harness/task-template.md',
       '.gitattributes',
       'package.json',
+      'package.json',
     ]);
-    assert.deepEqual(paths(report.differs), ['.githooks/pre-push', 'docs/decisions/README.md', '.claude/settings.json', 'docs/tasks/index.md']);
+    assert.deepEqual(paths(report.differs), ['.githooks/pre-push', 'docs/decisions/README.md', '.claude/settings.json', 'docs/tasks']);
+    assert.match(report.differs[3].note, /its 1 task file move to \.dex\/tasks\.jsonl/);
     assert.deepEqual(report.problems, []);
     assert.deepEqual(report.candidates.map((c) => [c.decision.id, c.matches[0].global.id]), [['D-0001', 'G-0016']]);
 
     const { status, text } = captured(() => main([], dir));
     assert.equal(status, 0);
     assert.match(text, /^harness adopt: what adopting harness \d+\.\d+\.\d+ means here\. Nothing was changed\./);
-    assert.match(text, /Found\n {2}docs\/decisions: 2 decisions, 0 questions\n {2}docs\/tasks: 1 task\n/);
+    assert.match(text, /Found\n {2}docs\/decisions: 2 decisions, 0 questions\n {2}tasks: 1 task in docs\/tasks\n/);
     assert.match(text, /Kept as they are \(nothing overwrites these\)\n {2}docs\/decisions\/index\.md: .*\n {2}AGENTS\.md: add the pointers from /);
     assert.match(text, /Would add \(harness adopt --write\)\n {2}\.harness\/engineers\n/);
     assert.match(text, /Differs from what the harness generates .*\n {2}\.githooks\/pre-push: sync replaces it\n {2}docs\/decisions\/README\.md: .*project section/);
@@ -156,11 +159,12 @@ describe('adopt', () => {
   it('reports what check will say about the records that are there', () => {
     const dir = existing();
     write(dir, 'docs/decisions/D-0003-c.md', decision({ id: 'D-0003', status: 'Proposed' }));
-    write(dir, 'docs/tasks/T-0002-b.md', task({ id: 'T-0002', status: 'Started' }));
+    rmSync(join(dir, 'docs/tasks'), { recursive: true });
+    writeDex(dir, [dexTask({ id: 'T-0002', check: false })]);
     assert.deepEqual(inspect(dir).problems, [
       'docs/decisions/D-0003-c.md: status "Proposed" isn\'t Accepted/Replaced',
       "docs/decisions/index.md doesn't list D-0003-c.md",
-      'docs/tasks/T-0002-b.md: status "Started" isn\'t Open/Doing/Done/Dropped',
+      '.dex/tasks.jsonl T-0002: no "# Done when" section in its description',
     ]);
     assert.match(render(inspect(dir)), /What harness check will report about what is here\n {2}docs\/decisions\/D-0003-c\.md: status/);
   });
@@ -178,16 +182,18 @@ describe('adopt', () => {
       assert.equal(after.get(path), was, `${path} was changed`);
     }
     assert.deepEqual(JSON.parse(after.get('package.json')).scripts.prepare, 'harness hooks');
-    for (const f of ['.harness/engineers', 'docs/lessons.md', 'CLAUDE.md', '.claude/agents/tester.md', 'docs/decisions/_template-decision.md', 'docs/tasks/_template.md', '.gitattributes'])
+    assert.match(text, /docs\/tasks: its 1 task file move to \.dex\/tasks\.jsonl/);
+    assert.equal(JSON.parse(after.get('package.json')).devDependencies['@zeeg/dex'], '^0.16.0');
+    for (const f of ['.harness/engineers', 'docs/lessons.md', 'CLAUDE.md', '.claude/agents/tester.md', 'docs/decisions/_template-decision.md', '.harness/task-template.md', '.gitattributes'])
       assert.ok(existsSync(join(dir, f)), f);
     assert.match(after.get('.harness/engineers'), /\nengineer-one\n$/);
 
     // What is left is exactly the files that differ; check names them until sync has run.
     const report = inspect(dir);
     assert.deepEqual(paths(report.add), []);
-    assert.deepEqual(paths(report.differs), ['.githooks/pre-push', 'docs/decisions/README.md', '.claude/settings.json', 'docs/tasks/index.md']);
+    assert.deepEqual(paths(report.differs), ['.githooks/pre-push', 'docs/decisions/README.md', '.claude/settings.json', 'docs/tasks']);
     assert.deepEqual(runChecks(dir).flatMap((r) => r.problems), [
-      'docs/tasks/index.md is out of step with the task files: run harness tasks-index',
+      'docs/tasks still holds 1 task file: run harness tasks-to-dex',
       '.githooks/pre-push is missing or stale: run harness sync',
       'docs/decisions/README.md is missing or stale: run harness sync',
       '.claude/settings.json is missing or stale: run harness sync',
@@ -195,7 +201,10 @@ describe('adopt', () => {
     // A second run writes nothing.
     assert.match(captured(() => main(['--write', 'engineer-one'], dir)).text, /^harness adopt --write: nothing was missing, so nothing was written\./);
     sync(dir);
-    assert.deepEqual(paths(inspect(dir).differs), ['docs/tasks/index.md']);
+    assert.deepEqual(paths(inspect(dir).differs), ['docs/tasks']);
+    migrate(dir);
+    assert.deepEqual(paths(inspect(dir).differs), []);
+    assert.deepEqual(runChecks(dir).flatMap((r) => r.problems), []);
   });
 
   it('keeps a default branch the project already named', () => {
@@ -211,8 +220,8 @@ describe('adopt', () => {
     const report = inspect(dir);
     assert.deepEqual(report.kept, []);
     assert.deepEqual(report.differs, []);
-    assert.equal(report.add.length, 20);
-    assert.match(render(report), /docs\/decisions: not there yet\n {2}docs\/tasks: not there yet/);
+    assert.equal(report.add.length, 21);
+    assert.match(render(report), /docs\/decisions: not there yet\n {2}tasks: not there yet/);
     assert.match(render(report), /Candidates to replace with a global decision\n {2}none/);
   });
 

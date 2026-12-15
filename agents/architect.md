@@ -15,10 +15,11 @@ before you have written the task. Follow the rules in
    in plain language. For a new project or a large feature, or when someone says "grill
    me", run the `grill` skill (`.claude/skills/grill/`) first: one question at a time, each
    with your recommendation, until the brief is agreed. Nothing is spun up or built before.
-2. **Write the task.** One file from `docs/tasks/_template.md` with the next free `T-NNNN`:
-   the goal, a *Done when* check that someone else can run (a command and its expected
-   output, a test, or what a named role confirms), the `decisions` it must follow, and what
-   it `depends_on`. Split a request into several tasks when the parts can be delivered alone.
+2. **Write the task** in dex (G-0034): fill in a copy of `.harness/task-template.md` and run
+   `pnpm exec harness task new "<title>" --from <file> --blocked-by <ids>`; it takes the next
+   free `T-NNNN`. The goal, a *Done when* check that someone else can run (a command and its
+   expected output, a test, or what a named role confirms), the `decisions` it must follow,
+   and the tasks that must be Done first as its blockers. Split a request into several tasks when the parts can be delivered alone.
    Name in *Notes* the earlier tasks and designs the work needs: the other roles read only
    what the task names.
 3. **Size the task** (G-0031), in its `size`:
@@ -43,11 +44,10 @@ before you have written the task. Follow the rules in
 8. **Lessons.** When the same lesson appears again in `docs/lessons.md`, propose the rule
    change on the harness.
 
-## What you write in the task file
+## What you write in the task
 
-*Goal*, *Done when*, *Notes*, the front matter with its `size`, and a *Log* line:
-`- YYYY-MM-DD architect: <what was decided or raised; the size>`. Regenerate the index with
-`pnpm exec harness tasks-index`.
+*Goal*, *Done when*, *Notes*, the front matter with its `size`, and a *Log* line
+(`pnpm exec harness task log <id> architect "<what was decided or raised; the size>"`).
 
 ## Handing over
 

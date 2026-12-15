@@ -6,8 +6,7 @@ import { checkSkills, main, runChecks } from '../lib/check.mjs';
 import { init } from '../lib/init.mjs';
 import { HARNESS_ROOT } from '../lib/paths.mjs';
 import { SECTION_END } from '../lib/sync.mjs';
-import { writeIndex } from '../lib/tasks-index.mjs';
-import { cleanUp, decision, indexOf, question, task, tempDir, tempProject, write } from './helpers.mjs';
+import { cleanUp, decision, dexTask, indexOf, question, task, tempDir, tempProject, write, writeDex } from './helpers.mjs';
 
 after(cleanUp);
 
@@ -28,8 +27,7 @@ describe('check', () => {
 
   it('passes with tasks, decisions, a question and an overrule that are all in step', () => {
     const dir = project();
-    write(dir, 'docs/tasks/T-0001-a.md', task());
-    writeIndex(join(dir, 'docs/tasks'));
+    writeDex(dir, [dexTask()]);
     write(dir, 'docs/decisions/D-0001-a.md', decision({ overrules: ['G-0017'] }));
     write(dir, 'docs/decisions/D-0002-b.md', decision({ id: 'D-0002', status: 'Replaced', replacedBy: ['D-0001'] }));
     write(dir, 'docs/decisions/Q-001-q.md', question({ status: 'Resolved', resolvedBy: ['D-0001'] }));
@@ -37,11 +35,22 @@ describe('check', () => {
     assert.deepEqual(problems(dir), []);
   });
 
-  it('fails when the task index is out of step', () => {
+  it('fails while task files are left in docs/tasks, or a task in dex has no check (G-0034)', () => {
     const dir = project();
     write(dir, 'docs/tasks/T-0001-a.md', task());
-    assert.deepEqual(problems(dir), ['docs/tasks/index.md is out of step with the task files: run harness tasks-index']);
+    assert.deepEqual(problems(dir), ['docs/tasks still holds 1 task file: run harness tasks-to-dex']);
     assert.equal(main([], dir), 1);
+    rmSync(join(dir, 'docs/tasks'), { recursive: true });
+    writeDex(dir, [dexTask({ check: false })]);
+    assert.deepEqual(problems(dir), ['.dex/tasks.jsonl T-0001: no "# Done when" section in its description']);
+  });
+
+  it('fails when dex is not a devDependency', () => {
+    const dir = project();
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    delete pkg.devDependencies['@zeeg/dex'];
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
+    assert.deepEqual(problems(dir), ["@zeeg/dex isn't a devDependency: pnpm add -D @zeeg/dex"]);
   });
 
   it('fails when the decision index misses a record or lists one that is gone', () => {
